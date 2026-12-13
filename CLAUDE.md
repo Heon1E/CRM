@@ -2310,6 +2310,52 @@ INSERT/UPDATE까지 남기면 이력이 매출보다 커지고 업로드가 느�
 이력 기록이 실패해도 업무는 막지 않는다 (트리거가 예외를 삼키고 warning만 낸다).
 이력 표는 **읽기만** 열려 있다 — 고치거나 지울 수 있으면 이력이 아니다.
 
+## 보안 점검 (2026-12-13) — 바깥에서 직접 찔러 봤다
+
+로그인 없이(anon 키 = 배포된 JS에 그대로 들어 있는 값) 무엇이 되는지 실제로 불러 봤다.
+
+| 자리 | 결과 | 조치 |
+|---|---|---|
+| CRM 표 29개 | **전부 0행** (RLS 정상) | — |
+| 가입 | `disable_signup: true` · 계정은 admin 2개뿐 | — |
+| **Gemini 서버 함수 6개** | **누구나 호출 가능** — 우리 키로 요금이 나간다 | `api/_auth.js` 문지기. 쓰지 않던 `chat-agent.js`는 삭제 |
+| 승인 안 된 계정의 화면 | 로그인하면 화면 안으로 들어왔다(자료만 비어 보임) | '승인 대기' 화면만 보인다 (`App.jsx` `PendingApproval`) |
+| 사진 저장소 | 로그인 없이 파일 목록이 보였다 | `execution/sql/security_hardening_2026_12.sql` (사람이 실행) |
+| 보안 머리글 | 없었다 (다른 사이트가 틀 안에 띄울 수 있었다) | `vercel.json` `headers` |
+| **다른 프로그램의 표 12개** | **로그인 없이 읽힌다** — `forecast_users`의 **관리자 비밀번호가 평문** | 아래 |
+
+### 서버 함수는 '로그인 + 승인'을 확인한 뒤에만 일한다
+
+`api/_auth.js`의 `requireApprovedUser`. 브라우저가 붙인 로그인 토큰을 Supabase에 물어
+진짜 사용자인지 보고(`/auth/v1/user` — 토큰은 위조할 수 없다), 그 사람의 `profiles.role`이
+viewer·sales·admin인지 본다. **역할은 그 사람의 토큰으로 읽는다** — 서비스 롤 키가 필요 없다.
+
+- 화면은 `src/utils/apiHeaders.js`로 토큰을 붙인다. **새 `/api/…`를 부를 때도 이것을 쓸 것** —
+  안 붙이면 401이다.
+- **Node 테스트가 불러오는 파일에서는 `apiHeaders`를 위에서 import하지 않는다.** 브라우저용
+  Supabase 연결(`import.meta.env`)까지 끌려와 테스트가 깨진다 — `erpVisionService`는 보낼 때
+  `await import('../utils/apiHeaders.js')`로 부른다.
+- 파일 이름이 `_`로 시작하면 Vercel이 주소로 만들지 않는다. 개발 플러그인도 같은 규칙을 따른다
+  (`[a-z0-9-]`만 — `../` 경로도 막는다).
+- CORS는 `*`에서 개발 서버·Capacitor 출처만으로 좁혔다. 같은 주소 호출에는 필요 없다.
+- 텔레그램 웹훅·아침 브리핑은 원래 비밀값으로 막혀 있어 건드리지 않았다.
+  **브리핑은 Vercel에 `CRON_SECRET`이 없으면 흉내 낸 머리글로도 열린다** — 넣어 둘 것(USER_TODO).
+
+### 승인 전에는 화면을 열지 않는다
+
+`AuthContext`의 `profileStatus`(loading → ok/error)와 `isApproved`. 역할을 **확인하기 전에는**
+'권한 확인 중'만 그린다 — 먼저 그려 버리면 승인 안 된 계정에도 화면이 잠깐 보인다.
+읽기에 실패하면(10초 안전장치 포함) 열지 않고 '다시 시도'를 띄운다. **승인 목록은 세 곳이
+같아야 한다** — 화면(`isApproved`) · 서버(`APPROVED_ROLES`) · DB(`can_read()`).
+자료를 막는 본체는 여전히 DB(RLS)다. 화면은 안내다.
+
+### 다른 프로그램의 표 — 이 저장소에 코드가 없다
+
+`forecast_users`·`contract_prices`·`production_orders`·`inventory_counts`·`weekly_shipment_*`·
+`v_*` 등 12개는 CRM 코드 어디에서도 쓰지 않는다(CRM의 `contract_prices`는 거래처 안의 칸이다).
+같은 Supabase를 쓰는 생산·출하 계획 프로그램 것으로 보이고 그 코드는 이 PC에 없다.
+**잠그면 그 프로그램이 멈출 수 있어** 이 저장소에서 혼자 잠그지 않는다.
+
 ## 로그인 · 역할 · 접근제어
 
 `execution/sql/auth_and_roles.sql`을 Supabase SQL Editor에서 **한 번 실행해야** 한다.

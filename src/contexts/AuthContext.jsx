@@ -22,6 +22,8 @@ export const toLoginEmail = (idOrEmail) => {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
+  // 'idle' | 'loading' | 'ok' | 'error' — 역할을 확인하기 전에는 화면을 열지 않는다(App.jsx)
+  const [profileStatus, setProfileStatus] = useState('idle')
   const [loading, setLoading] = useState(true)
 
   /**
@@ -62,8 +64,11 @@ export function AuthProvider({ children }) {
   /** 프로필(역할·담당자 이름) — 화면을 막지 않고 따로 읽는다 */
   useEffect(() => {
     let alive = true
-    if (!user?.id) { setProfile(null); return }
+    if (!user?.id) { setProfile(null); setProfileStatus('idle'); return }
 
+    setProfileStatus('loading')
+    // 응답이 끝내 안 오면 '확인 실패'로 — 영영 '불러오는 중'에 머물지 않게
+    const bail = setTimeout(() => { if (alive) setProfileStatus((s) => (s === 'loading' ? 'error' : s)) }, 10000)
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
       .then(({ data, error }) => {
         if (!alive) return
@@ -71,12 +76,14 @@ export function AuthProvider({ children }) {
           // profiles 표가 아직 없을 수 있다 (마이그레이션 전). 로그인 자체는 막지 않는다.
           console.warn('[Auth] 프로필을 읽지 못했습니다:', error.message)
           setProfile(null)
+          setProfileStatus('error')
         } else {
           setProfile(data || null)
+          setProfileStatus('ok')
         }
       })
 
-    return () => { alive = false }
+    return () => { alive = false; clearTimeout(bail) }
   }, [user?.id])
 
   const signInWithGoogle = async () => {
@@ -145,6 +152,9 @@ export function AuthProvider({ children }) {
     profile,
     salesRep,
     role: profile?.role || null,
+    profileStatus,
+    // 관리자가 승인한 계정인가 — 서버(api/_auth.js)·DB(can_read)와 같은 목록
+    isApproved: ['viewer', 'sales', 'admin'].includes(profile?.role),
     isAdmin: profile?.role === 'admin',
     canWrite: profile?.role === 'admin' || profile?.role === 'sales',
     signIn,

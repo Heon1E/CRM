@@ -1,3 +1,4 @@
+import { requireApprovedUser, applyCors } from './_auth.js'
 /**
  * 거래처 브리핑 — 쌓인 영업활동 기록을 읽어 정리한다
  *
@@ -55,12 +56,14 @@ ${salesSummary}
 `
 
 export default async function handler(req, res) {
-    res.setHeader('Access-Control-Allow-Origin', '*')
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    applyCors(req, res)
 
     if (req.method === 'OPTIONS') return res.status(200).end()
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+
+    // 로그인 + 관리자 승인된 사람만 (api/_auth.js). 막히면 Gemini를 부르지 않는다
+    const auth = await requireApprovedUser(req, res)
+    if (!auth) return
 
     if (!GEMINI_KEY) {
         return res.status(500).json({ error: 'API_KEY_MISSING', message: 'GEMINI_API_KEY가 설정되지 않았습니다.' })

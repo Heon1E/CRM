@@ -9,6 +9,7 @@ import { Sparkles, Loader2, X, Plus , Undo2} from 'lucide-react'
 import ClientCombobox from './ClientCombobox'
 import { showWarning, showSuccess, showError, showConfirm } from '../utils/alert'
 import { parseDateForInput } from '../utils/formatters'
+import { apiHeaders } from '../utils/apiHeaders'
 
 const EditActivityModal = ({ isOpen, onClose, activityId, onDelete }) => {
   // 모든 Hook 선언을 최상단에 배치
@@ -137,7 +138,7 @@ const EditActivityModal = ({ isOpen, onClose, activityId, onDelete }) => {
     try {
       const res = await fetch('/api/polish-note', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await apiHeaders(),
         body: JSON.stringify({ text: currentText }),
       })
       const data = await res.json().catch(() => ({}))

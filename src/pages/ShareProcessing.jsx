@@ -4,6 +4,7 @@ import { useData } from '../contexts/DataContext'
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { todayYmd, ymd } from '../utils/day'
+import { apiHeaders } from '../utils/apiHeaders'
 
 /**
  * 공유된 통화 녹음 파일 처리 페이지
@@ -65,7 +66,7 @@ const ShareProcessing = () => {
   const analyzeCall = async (audioData) => {
     const res = await fetch('/api/analyze-call', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await apiHeaders(),
       body: JSON.stringify({
         audioBase64: arrayBufferToBase64(audioData.audioData),
         mimeType: audioData.mimeType || 'audio/mp4',

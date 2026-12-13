@@ -7,6 +7,7 @@
  * 활동 건수와 마지막 활동일을 지문으로 삼아 캐시한다. 거래처를 다시 눌러도
  * 새 활동이 없으면 즉시 뜬다(호출 비용도 안 든다).
  */
+import { apiHeaders } from '../utils/apiHeaders'
 
 const KEY = 'client_briefings'
 const ENDPOINT = '/api/client-briefing'
@@ -78,7 +79,7 @@ export async function fetchBriefing(client, activities, salesSummary, { force = 
 
     const res = await fetch(ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await apiHeaders(),
         body: JSON.stringify({ company: client.company, activities, salesSummary })
     })
 

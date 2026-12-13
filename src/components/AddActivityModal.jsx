@@ -11,6 +11,7 @@ import { Sparkles, Loader2, X, Plus , Undo2} from 'lucide-react'
 import ClientCombobox from './ClientCombobox'
 import toast from 'react-hot-toast'
 import { showWarning, showError } from '../utils/alert'
+import { apiHeaders } from '../utils/apiHeaders'
 
 const AddActivityModal = ({ isOpen, onClose, initialDate = null }) => {
   // 모든 Hook 선언을 최상단에 배치 (React Hooks 규칙 준수)
@@ -141,7 +142,7 @@ const AddActivityModal = ({ isOpen, onClose, initialDate = null }) => {
     try {
       const res = await fetch('/api/polish-note', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await apiHeaders(),
         body: JSON.stringify({ text: currentText }),
       })
       const data = await res.json().catch(() => ({}))

@@ -86,8 +86,39 @@ const DocumentTitleUpdater = () => {
  * 넣어 두면 자동으로 로그인한다 (`useDevAutoLogin`). **개발 서버에서만 동작하고
  * 배포 빌드에는 들어가지 않는다.**
  */
+/**
+ * 승인 대기 화면 — 로그인은 됐지만 관리자가 아직 역할을 올려 주지 않은 계정.
+ *
+ * 예전에는 로그인만 하면 화면 안으로 들어왔다. 자료는 DB(RLS)가 막아 텅 비어 보였지만
+ * 메뉴·화면 구성은 그대로 보였다. **승인 전에는 화면 자체를 열지 않는다.**
+ * 자료를 막는 본체는 여전히 DB다 — 이 화면은 안내일 뿐이고, 요청을 직접 보내도 RLS가 0행을 준다.
+ */
+const PendingApproval = ({ status, email, onSignOut }) => (
+  <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'var(--bg-app)' }}>
+    <div className="win" style={{ maxWidth: 420, width: '100%' }}>
+      <div className="win-title"><span>{status === 'error' ? '계정을 확인하지 못했습니다' : '관리자 승인 대기 중'}</span></div>
+      <div style={{ padding: 16, fontSize: 14, lineHeight: 1.7, color: 'var(--text-primary)' }}>
+        {status === 'error' ? (
+          <p>계정 권한을 확인하는 중에 문제가 생겼습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.</p>
+        ) : (
+          <p>
+            <b>{String(email || '').replace(/@idibc\.local$/, '')}</b> 계정은 아직 승인되지 않았습니다.
+            관리자가 권한을 열어 주면 쓸 수 있습니다.
+          </p>
+        )}
+        <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+          {status === 'error' && (
+            <button className="tb-btn primary" onClick={() => window.location.reload()}>다시 시도</button>
+          )}
+          <button className="tb-btn" onClick={onSignOut}>로그아웃</button>
+        </div>
+      </div>
+    </div>
+  </div>
+)
+
 const ProtectedRoutes = () => {
-  const { user, loading } = useAuth()
+  const { user, loading, profileStatus, isApproved, signOut } = useAuth()
   const location = useLocation()
 
   useDevAutoLogin()
@@ -105,6 +136,22 @@ const ProtectedRoutes = () => {
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />
+  }
+
+  // 역할을 확인하기 전에는 화면을 열지 않는다 — 확인 전에 그려 버리면 승인 안 된 계정에도 화면이 잠깐 보인다
+  if (profileStatus === 'idle' || profileStatus === 'loading') {
+    return (
+      <div style={{
+        minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        color: 'var(--text-secondary)', fontSize: 13,
+      }}>
+        권한 확인 중…
+      </div>
+    )
+  }
+
+  if (!isApproved) {
+    return <PendingApproval status={profileStatus} email={user.email} onSignOut={signOut} />
   }
 
   return (

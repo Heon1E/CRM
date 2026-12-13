@@ -61,7 +61,8 @@ export default function apiDevPlugin() {
                 const name = req.url.split('?')[0].replace(/^\/api\//, '').replace(/\/$/, '')
                 const file = path.join(apiDir, `${name}.js`)
 
-                if (!name || !fs.existsSync(file)) {
+                // `_auth.js` 같은 내부 파일·`../` 경로는 주소로 열지 않는다(Vercel도 `_`로 시작하는 파일은 열지 않는다)
+                if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || !fs.existsSync(file)) {
                     res.statusCode = 404
                     res.setHeader('Content-Type', 'application/json')
                     return res.end(JSON.stringify({ error: 'NOT_FOUND', message: `api/${name}.js 없음` }))

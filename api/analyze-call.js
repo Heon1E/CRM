@@ -1,3 +1,4 @@
+import { requireApprovedUser, applyCors } from './_auth.js'
 /**
  * 통화 녹음 판독 — **오디오를 실제로 보낸다.**
  *
@@ -83,11 +84,13 @@ JSON만 출력한다:
 const kstToday = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)
 
 export default async function handler(req, res) {
-    res.setHeader('Access-Control-Allow-Origin', '*')
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    applyCors(req, res)
     if (req.method === 'OPTIONS') return res.status(200).end()
     if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD', message: 'POST만 받습니다.' })
+
+    // 로그인 + 관리자 승인된 사람만 (api/_auth.js). 막히면 Gemini를 부르지 않는다
+    const auth = await requireApprovedUser(req, res)
+    if (!auth) return
 
     if (!GEMINI_KEY) {
         return res.status(500).json({

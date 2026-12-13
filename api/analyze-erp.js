@@ -1,3 +1,4 @@
+import { requireApprovedUser, applyCors } from './_auth.js'
 /**
  * ERP 화면 스크린샷 판독 (서버리스)
  *
@@ -165,12 +166,14 @@ export const parseLooseJson = (raw) => {
 }
 
 export default async function handler(req, res) {
-    res.setHeader('Access-Control-Allow-Origin', '*')
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    applyCors(req, res)
 
     if (req.method === 'OPTIONS') return res.status(200).end()
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+
+    // 로그인 + 관리자 승인된 사람만 (api/_auth.js). 막히면 Gemini를 부르지 않는다
+    const auth = await requireApprovedUser(req, res)
+    if (!auth) return
 
     const API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY
     if (!API_KEY) {

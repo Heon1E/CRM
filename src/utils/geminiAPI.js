@@ -3,6 +3,7 @@
  * - Max dimension: 1024px
  * - JPEG quality: 0.6
  */
+import { apiHeaders } from './apiHeaders'
 const compressImage = (base64Str) => {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -48,7 +49,7 @@ export const extractBusinessCardInfo = async (base64Image) => {
   // 2. Call backend
   const res = await fetch('/api/analyze-card', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await apiHeaders(),
     body: JSON.stringify({ imageBase64: compressedImage }),
   });
 

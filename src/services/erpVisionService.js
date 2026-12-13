@@ -109,7 +109,8 @@ export async function analyzeErpScreenshots(files, { docType = 'auto', defaultYe
 
     const res = await fetch(ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // 보낼 때만 불러온다 — 위에서 import하면 Node 테스트(erpVision.test)가 브라우저용 Supabase 연결까지 끌고 와 깨진다
+        headers: await (await import('../utils/apiHeaders.js')).apiHeaders(),
         body: JSON.stringify({ images, docType, defaultYear })
     })
 
