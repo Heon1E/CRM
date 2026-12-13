@@ -230,11 +230,17 @@ export async function runSync({ apply = false, initial = false, budgetMs = 20000
         const nClientTitle = new Map(nClientPages.map((p) => [p.id, titleOf(p)]))
 
         // 노션 거래처 페이지 <-> CRM 거래처. 노션은 짧은 이름('대달산업')이라 별칭표까지 본다.
+        // 노션 거래처 여러 장이 같은 CRM 거래처를 가리키면(공장 페이지 → 별칭으로 본사) **일지가 더 많이
+        // 붙은 쪽**을 쓴다. 먼저 나온 것을 쓰면 빈 공장 페이지가 본사 자리를 차지할 수 있다.
         const nClientOfCrm = new Map()
+        const logCount = (p) => p.properties?.['영업 일지']?.relation?.length || 0
+        const nClientById = new Map(nClientPages.map((p) => [p.id, p]))
         for (const p of nClientPages) {
             const t = nClientTitle.get(p.id)
             const c = t && findCrm(firstOfMany(t) || t)
-            if (c && !nClientOfCrm.has(c.id)) nClientOfCrm.set(c.id, p.id)
+            if (!c) continue
+            const cur = nClientOfCrm.get(c.id)
+            if (!cur || logCount(p) > logCount(nClientById.get(cur))) nClientOfCrm.set(c.id, p.id)
         }
         const findNotionClient = makeClientFinder(nClientPages, { nameOf: (p) => nClientTitle.get(p.id) })
 
