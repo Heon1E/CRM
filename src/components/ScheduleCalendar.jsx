@@ -456,7 +456,8 @@ const ScheduleCalendar = () => {
                     </div>
 
                     {(followUps.overdue.length > 0 || followUps.today.length > 0) && (
-                        <div style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}>
+                        <div id="followups" style={{ scrollMarginTop: 72, borderTop: '1px solid var(--border)', paddingTop: 6 }}>
+                            {/* id: 대시보드 노랑 띠의 '확인'이 여기로 데려온다 */}
                             <p style={{ margin: '0 0 4px', fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
                                 하기로 한 것
                                 <span style={{ marginLeft: 6, fontWeight: 500, color: 'var(--text-muted)' }}>

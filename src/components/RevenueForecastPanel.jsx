@@ -68,8 +68,8 @@ const RevenueForecastPanel = () => {
            누르기 전에는 설명과 단추만 있으면 된다. */
         return (
             <div className="win">
-                <div className="flex flex-wrap items-center gap-4 px-4 py-4">
-                    <BrainCircuit className="w-8 h-8 shrink-0" style={{ color: 'var(--ind-ink-faint)' }} />
+                <div className="win-head flex flex-wrap items-center gap-4 px-4 py-4">
+                    <BrainCircuit className="forecast-icon w-8 h-8 shrink-0" style={{ color: 'var(--ind-ink-faint)' }} />
                     <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                             <h3 className="font-extrabold" style={{ fontSize: 15, color: 'var(--ind-ink)' }}>연말 매출 추정</h3>
@@ -102,7 +102,7 @@ const RevenueForecastPanel = () => {
     return (
         <div className="oem-panel h-auto md:h-[320px] flex flex-col"
             style={{ backgroundColor: 'var(--bg-card)' }}>
-            <div className="p-4 flex justify-between items-start" style={{ borderBottom: '1px solid var(--border)' }}>
+            <div className="win-head p-4 flex justify-between items-start" style={{ borderBottom: '1px solid var(--border)' }}>
                 <div>
                     <div className="flex items-center gap-2 mb-1">
                         <h3 className="font-bold text-lg" style={{ color: 'var(--text-primary)' }}>연말 매출 추정</h3>

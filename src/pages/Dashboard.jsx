@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import {
-  BarChart2, Phone, Mail, FileText, CheckCircle, TrendingUp, RefreshCw, ChevronRight,
-  Target, Zap, Award
-} from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useData } from '../contexts/DataContext'
 import { useDashboardData } from '../hooks/useDashboardData'
 import EditActivityModal from '../components/EditActivityModal'
@@ -20,9 +17,9 @@ import EditActivityModal from '../components/EditActivityModal'
  * 그것도 함께 걷어냈다.
  */
 const RevenueForecastPanel = lazy(() => import('../components/RevenueForecastPanel'))
-import AppInstallGuide from '../components/AppInstallGuide'
 import ActivityTimeline from '../components/ActivityTimeline'
-import { formatCurrency, formatKoreanCurrency } from '../utils/formatters'
+import { formatKoreanCurrency } from '../utils/formatters'
+import { openFollowUps, ymd } from '../utils/followUps'
 
 import SalesCoach from '../components/SalesCoach'
 import KPIWidget from '../components/KPIWidget'
@@ -33,7 +30,7 @@ import { growthLabel } from '../utils/growthClients'
 
 
 const Dashboard = () => {
-  const { activities, sales, loading, refreshData, dashboardStats, clients } = useData()
+  const { activities, loading, refreshData, dashboardStats, clients } = useData()
   const {
     user,
     upcomingEvents,
@@ -62,41 +59,6 @@ const Dashboard = () => {
       setIsRefreshing(false)
     }
   }
-
-  // --- Weekly Sales Data Calculation ---
-  const weeklySalesData = useMemo(() => {
-    const data = []
-    const now = new Date()
-    // Create last 7 days array (including today)
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now)
-      d.setDate(now.getDate() - i)
-      d.setHours(0, 0, 0, 0)
-
-      const dateStr = d.toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) // e.g. "1. 24."
-      // For comparison with sales data
-      const compDateStart = new Date(d)
-      const compDateEnd = new Date(d)
-      compDateEnd.setHours(23, 59, 59, 999)
-
-      // Filter and sum sales
-      const dayTotal = (sales || []).reduce((sum, s) => {
-        const saleDate = new Date(s.sale_date || s.date)
-        if (saleDate >= compDateStart && saleDate <= compDateEnd) {
-          return sum + (Number(s.totalAmount) || 0)
-        }
-        return sum
-      }, 0)
-
-      data.push({
-        name: dateStr,
-        value: dayTotal,
-        displayValue: formatCurrency(dayTotal)
-      })
-    }
-    // Filter out zero-revenue days (e.g. holidays/weekends) as requested
-    return data.filter(d => d.value > 0)
-  }, [sales])
 
   // --- Pre-computed Data & Safe Access ---
   // DataContext(dashboardStats)와 useDashboardData가 각각 따로 데이터를 가져온다.
@@ -144,19 +106,6 @@ const Dashboard = () => {
     topGrowthClients: []
   }
 
-  // Weekly Trend Data for Chart
-  const weeklyData = [
-    { name: 'Mon', 매출: 4000 },
-    { name: 'Tue', 매출: 3000 },
-    { name: 'Wed', 매출: 2000 },
-    { name: 'Thu', 매출: 2780 },
-    { name: 'Fri', 매출: 1890 },
-    { name: 'Sat', 매출: 2390 },
-    { name: 'Sun', 매출: 3490 },
-  ]; // Placeholder if real data isn't ready, or use weeklySalesData
-
-  const monthlyTrendData = stats.aggregatedMonthlyTrend || []
-
   const ytdRevenue = useMemo(() => {
     const y = new Date().getFullYear()
     return (rawSalesData || []).reduce((a, sale) => {
@@ -168,16 +117,55 @@ const Dashboard = () => {
   // 자료가 실제로 도착했는지. 이게 false면 숫자 대신 '—'를 보여준다.
   const dataReady = !loading && (rawSalesData?.length > 0 || clients?.length > 0)
 
-  const summaryCards = useMemo(() => {
+  /*
+   * 작년 같은 기간 — 1월 1일부터 **작년의 오늘 날짜까지**.
+   * 작년 12월까지와 비교하면 매년 실적이 줄어든 것처럼 나온다(매출 추정의 ytdLastYear와 같은 규칙).
+   */
+  const ytdLastYear = useMemo(() => {
+    const now = new Date()
+    const y = now.getFullYear() - 1
+    const end = ymd(new Date(y, now.getMonth(), now.getDate()))
+    return (rawSalesData || []).reduce((a, sale) => {
+      const s = String(sale.sale_date || sale.date || '').slice(0, 10)
+      return s >= `${y}-01-01` && s <= end ? a + (Number(sale.total_amount ?? sale.totalAmount ?? 0) || 0) : a
+    }, 0)
+  }, [rawSalesData])
+  const ytdGrowth = ytdLastYear > 0 ? (ytdRevenue / ytdLastYear - 1) * 100 : null
+
+  /*
+   * 노랑 띠 — '지금 여기를 보라'. 달력 옆 '하기로 한 것'과 **같은 함수·같은 인자**로 센다.
+   * 두 곳의 숫자가 다르면 어느 쪽을 믿어야 할지 알 수 없다. 챙길 것이 없으면 띠를 띄우지 않는다
+   * (노랑은 한 화면에 한둘이어야 눈에 들어온다).
+   */
+  const followUps = useMemo(() => {
+    const names = new Map((clients || []).map((c) => [c.id, c.company]))
+    return openFollowUps(activities || [], { today: ymd(new Date()), names })
+  }, [activities, clients])
+
+  const todayLabel = useMemo(() => {
+    const n = new Date()
+    return `${ymd(n)} (${'일월화수목금토'[n.getDay()]})`
+  }, [])
+
+  // 큰 숫자와 단위를 나눈다 — '146억 8,665' + '만원'. 단위는 작게, 숫자가 먼저 읽히게.
+  const splitUnit = (v) => {
+    const m = String(v).match(/^(.*?)(만원|원|곳)$/)
+    return m ? [m[1], m[2]] : [String(v), '']
+  }
+  const pct = (v) => `${v > 0 ? '▲' : v < 0 ? '▼' : ''} ${Math.abs(v).toFixed(1)}%`
+
+  const cells = useMemo(() => {
     const yoy = Number(stats?.revenueYoY)
-    const yoyText = Number.isFinite(yoy) ? `${yoy > 0 ? '+' : ''}${yoy}% (작년 동월 대비)` : ' '
     return [
-      { label: '전체 거래처', value: `${(stats?.totalClientsCount || 0).toLocaleString('ko-KR')}곳`, sub: `내 담당 ${myAccounts?.length || 0}곳` },
-      { label: '최근 거래 거래처', value: `${(stats?.currentActiveClientsCount || 0).toLocaleString('ko-KR')}곳`, sub: '최근 3개월 주문' },
-      { label: '이번 달 매출', value: formatKoreanCurrency(stats?.currentMonthSalesTotal || 0), sub: yoyText },
-      { label: '올해 누적 매출', value: formatKoreanCurrency(ytdRevenue), sub: `${new Date().getFullYear()}년 1월~오늘` },
+      { label: '올해 누적 매출', value: formatKoreanCurrency(ytdRevenue),
+        delta: ytdGrowth == null ? null : ytdGrowth, deltaText: ytdGrowth == null ? `${new Date().getFullYear()}년 1월~오늘` : `${pct(ytdGrowth)} 작년 같은 기간 대비` },
+      { label: '이번 달 매출', value: formatKoreanCurrency(stats?.currentMonthSalesTotal || 0),
+        delta: Number.isFinite(yoy) ? yoy : null, deltaText: Number.isFinite(yoy) ? `${pct(yoy)} 작년 같은 달 대비` : ' ' },
+      { label: '최근 거래 거래처', value: `${(stats?.currentActiveClientsCount || 0).toLocaleString('ko-KR')}곳`, deltaText: '최근 3개월 주문' },
+      // '전체 거래처'라고 적혀 있었지만 등록된 거래처 수(1,190여 곳)가 아니라 2023년 이후 매출이 있는 곳의 수다
+      { label: '거래한 거래처', value: `${(stats?.totalClientsCount || 0).toLocaleString('ko-KR')}곳`, deltaText: `2023년 이후 · 내 담당 ${myAccounts?.length || 0}곳` },
     ]
-  }, [stats, myAccounts, ytdRevenue])
+  }, [stats, myAccounts, ytdRevenue, ytdGrowth])
   const lastUpdatedTime = lastRefreshed ? lastRefreshed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'
 
 
@@ -188,69 +176,86 @@ const Dashboard = () => {
    */
   return (
     <PullToRefresh onRefresh={handleRefresh}>
-    <div className="dashboard-light p-3 md:p-4" style={{ backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
-      <div className="max-w-[1600px] mx-auto space-y-3">
+    <div className="dash-ps">
+      {/* 노랑 띠 — 챙길 것이 있을 때만. 누르면 달력 옆 '하기로 한 것'으로 간다 */}
+      {dataReady && (followUps.overdue.length > 0 || followUps.today.length > 0) && (
+        <div className="dash-band" role="status">
+          <span>
+            {followUps.today.length > 0 && <>오늘 할 일 <b>{followUps.today.length}건</b></>}
+            {followUps.today.length > 0 && followUps.overdue.length > 0 && ' · '}
+            {followUps.overdue.length > 0 && <>기한 지난 할 일 <b>{followUps.overdue.length}건</b></>}
+          </span>
+          <button
+            type="button"
+            className="dash-band-btn"
+            onClick={() => (document.getElementById('followups') || document.getElementById('dash-schedule'))?.scrollIntoView({
+              // '동작 줄이기'를 켠 사람에게는 미끄러지지 않고 바로 간다
+              behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+              block: 'start',
+            })}
+          >
+            확인 →
+          </button>
+        </div>
+      )}
 
-        {/* 제목 줄 */}
-        <div className="win" style={{ marginBottom: 12 }}>
-          <div className="win-title">
-            <span>대시보드</span>
-            <span className="meta">
-              {dataReady ? `${lastUpdatedTime} 기준` : '불러오는 중…'}
-            </span>
-          </div>
-          <div className="toolbar">
+      <div className="dash-body">
+        <header className="dash-head">
+          <h1>영업 현황 <span className="dash-date">· {todayLabel}</span></h1>
+          <div className="dash-tools">
             <button className="tb-btn" onClick={handleRefresh} disabled={isRefreshing}>
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} /> 새로고침
             </button>
-            <span className="tb-sep" />
-            {/* 로그인이 없어 '내가 누구인지'를 앱이 알 수 없다. 여기서 고른 값을
-                기기에 저장해 KPI·영업 코치·거래처 정렬이 모두 이 이름을 기준으로 돈다.
-                고르지 않으면 '내 담당'이 하나도 안 잡혀 전부 0으로 나온다. */}
-            <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            {/* 여기서 고른 이름을 기기에 저장해 KPI·영업 코치·거래처 정렬이 모두 이 이름을
+                기준으로 돈다. 고르지 않으면 '내 담당'이 하나도 안 잡혀 전부 0으로 나온다. */}
+            <label className="dash-rep">
               담당
-              <select
-                value={getUserSalesRep || ''}
-                onChange={(e) => setStoredRep(e.target.value || null)}
-                style={{ fontSize: 12 }}
-              >
+              <select value={getUserSalesRep || ''} onChange={(e) => setStoredRep(e.target.value || null)}>
                 <option value="">전사 (내 담당 없음)</option>
                 {SALES_REP_OPTIONS.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
           </div>
+        </header>
 
-          {/* 요약 숫자 — 자료가 준비되기 전에는 '—'를 보여준다.
-              예전에는 0이나 계산 도중 값이 그대로 떠서, 새로고침을 눌러야
-              제대로 나오는 것처럼 보였다. 틀린 숫자보다 빈 칸이 낫다. */}
-          <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-            gap: 1, background: 'var(--border)',
-            borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)'
-          }}>
-            {summaryCards.map((c) => (
-              <div key={c.label} className="stat-card" style={{ background: 'var(--bg-card)', padding: '14px 18px' }}>
-                {/* 인라인 `fontSize`는 전역 모바일 규칙(12px)을 이긴다. 매일 보는
-                    카드의 라벨이 폰에서 11px로 남아 있었다 — 클래스로 넘긴다. */}
-                <div className="card-label" style={{ color: 'var(--text-secondary)' }}>{c.label}</div>
-                {/* 불러오는 중에는 '—' 대신 자리를 그린다. '—'는 '값이 없다'는
-                    뜻으로 읽혀서(매출 0원인 상태와 구별되지 않는다), 기다리는
-                    중임을 알리지 못한다. 틀린 숫자를 안 보여주는 원칙은 그대로다. */}
+        {/* 숫자 네 칸보다 **문장을 먼저** 둔다 — 무엇이 좋아졌고 나빠졌는지가 한 번에 읽힌다.
+            자료가 오기 전에는 문장 대신 자리만 그린다(틀린 숫자보다 빈 자리가 낫다). */}
+        {dataReady ? (
+          <p className="dash-lede">
+            올해 누적 매출은 <b>{formatKoreanCurrency(ytdRevenue)}</b>
+            {ytdGrowth == null ? '입니다. ' : (
+              <>으로 작년 같은 기간보다{' '}
+                <b className={ytdGrowth >= 0 ? 'up' : 'down'}>{Math.abs(ytdGrowth).toFixed(1)}% {ytdGrowth >= 0 ? '늘었습니다' : '줄었습니다'}</b>.{' '}
+              </>
+            )}
+            이번 달은 <b>{formatKoreanCurrency(stats?.currentMonthSalesTotal || 0)}</b>, 최근 3개월 동안 주문한 거래처는{' '}
+            <b>{(stats?.currentActiveClientsCount || 0).toLocaleString('ko-KR')}곳</b>입니다.
+          </p>
+        ) : (
+          <div className="dash-lede"><span className="skeleton" style={{ display: 'block', height: 18, width: '80%', borderRadius: 4 }} /></div>
+        )}
+
+        <div className="dash-grid">
+          {cells.map((c) => {
+            const [num, unit] = splitUnit(c.value)
+            return (
+              <div key={c.label} className="dash-cell stat-card">
+                <div className="card-label">{c.label}</div>
                 <div className="stat-value">
-                  {dataReady ? c.value : <span className="skeleton" style={{ display: 'block', height: 22, width: '70%', borderRadius: 4 }} />}
+                  {dataReady ? <>{num}<small>{unit}</small></> : <span className="skeleton" style={{ display: 'block', height: 22, width: '70%', borderRadius: 4 }} />}
                 </div>
-                <div className="card-label" style={{ color: 'var(--text-secondary)' }}>
-                  {dataReady ? c.sub : <span className="skeleton" style={{ display: 'block', height: 10, width: '45%', borderRadius: 3, marginTop: 4 }} />}
+                <div className={`card-label ${c.delta == null ? '' : c.delta >= 0 ? 'up' : 'down'}`}>
+                  {dataReady ? c.deltaText : <span className="skeleton" style={{ display: 'block', height: 10, width: '45%', borderRadius: 3, marginTop: 4 }} />}
                 </div>
               </div>
-            ))}
-          </div>
+            )
+          })}
         </div>
 
         {/* 일정 달력 + 영업 코치 — 매일 여는 화면이라 맨 위에 둔다.
             일정은 텔레그램으로 보낸 것이 바로 뜨고, 코치는 오늘 누구부터
             챙길지 거래처별 매출·접점을 함께 보고 정해 준다. */}
-        <div className="grid grid-cols-1 xl:grid-cols-[1.6fr_1fr] gap-3">
+        <div id="dash-schedule" style={{ scrollMarginTop: 72 }} className="grid grid-cols-1 xl:grid-cols-[1.6fr_1fr] gap-x-8 gap-y-10">
           <ScheduleCalendar />
           <SalesCoach
             sales={rawSalesData}
@@ -280,7 +285,7 @@ const Dashboard = () => {
 
         {/* 아래 두 칸 — 크는 거래처와 최근 활동을 나란히. 예전에는 크는 거래처 표가
             반쪽만 쓰고 오른쪽 절반이 비어 있었고, 최근 활동은 그 아래 따로 한 줄을 차지했다. */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pb-20 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-10 items-start">
           {/* 빠르게 크는 거래처 */}
           <div className="win">
             <div className="win-title">
@@ -337,6 +342,12 @@ const Dashboard = () => {
           </div>
 
         </div>
+
+        {/* 맨 아래 한 줄 — 지금 보는 숫자가 언제 것인지, 얼마나 받았는지 */}
+        <footer className="dash-foot">
+          <span><i className="dot" /> {dataReady ? `${lastUpdatedTime} 기준` : '불러오는 중…'}</span>
+          <span>등록 거래처 {(clients?.length || 0).toLocaleString('ko-KR')}곳</span>
+        </footer>
 
         <EditActivityModal
           isOpen={editingActivityId !== null}

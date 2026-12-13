@@ -320,6 +320,136 @@ a:hover {
 }
 /* 폰 전용 19px 규칙은 걷었다 — 위의 cqi가 폭에 맞춰 준다 */
 
+/* =========================================
+   대시보드 — PlanetScale 방식 (2026-12)
+
+   흰 종이 한 장 위에 **글자와 선으로만** 나눈다. 카드 상자·그림자·회색 바탕을 걷고
+   제목(초록 막대) + 먹색 실선으로 구획한다. 숫자 네 칸보다 문장을 먼저 둔다.
+   노랑은 맨 위 띠 하나 — 챙길 것이 있을 때만 뜬다(흐리게 깔지 않는다, DESIGN.md).
+   대시보드에만 건다(.dash-ps). 다른 화면의 .win은 그대로다.
+   ========================================= */
+.dash-ps {
+  background: #fff;
+  margin: -1rem -0.5rem;          /* Layout <main>의 안쪽 여백(py-4 px-2)까지 종이로 덮는다 */
+}
+@media (min-width: 768px) {
+  .dash-ps { margin: -1.5rem; box-shadow: 0 0 0 1px var(--ind-rule); }
+}
+
+.dash-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 6px 16px;
+  background: var(--ind-yellow);
+  color: var(--ind-ink);           /* 노랑 위 먹색 9.29:1 */
+  font-size: 13px;
+}
+.dash-band b { font-weight: 800; }
+.dash-band-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--ind-ink);
+  color: #fff;
+  border: 0;
+  border-radius: 0;
+  padding: 4px 12px;
+  min-height: 30px;
+  cursor: pointer;
+}
+
+.dash-body { max-width: 1280px; margin: 0 auto; padding: 20px 14px 24px; }
+@media (min-width: 768px) { .dash-body { padding: 28px 32px 40px; } }
+.dash-body > * + * { margin-top: 40px; }
+.dash-body > .dash-lede { margin-top: 12px; }
+.dash-body > .dash-grid { margin-top: 18px; }
+
+.dash-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
+.dash-head h1 {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--ind-ink);
+}
+.dash-date { font-size: 15px; font-weight: 400; color: var(--ind-ink-mute); }
+.dash-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dash-rep { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+
+.dash-lede { margin-bottom: 0; font-size: 15px; line-height: 1.85; color: var(--ind-ink); word-break: keep-all; /* 한글 낱말 중간에서 꺾지 않는다('8,006만 / 원') */ }
+.dash-lede b { font-weight: 800; }
+.dash-ps .up { color: var(--success); }
+.dash-ps .down { color: var(--danger); }
+
+/* 숫자 네 칸 — 칸 사이를 먹색 실선으로. 헤어라인 회색보다 단단하게 읽힌다 */
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--ind-ink);
+  border-left: 1px solid var(--ind-ink);
+}
+.dash-cell { padding: 14px 18px; border-right: 1px solid var(--ind-ink); border-bottom: 1px solid var(--ind-ink); }
+.dash-cell .stat-value small { margin-left: 2px; font-size: max(12px, 0.6em); font-weight: 600; }
+@media (max-width: 768px) {
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-cell { padding: 12px; }
+}
+
+/* 아래 구획들(달력·코치·KPI·추정·표) — 상자를 걷고 제목 + 먹색 실선만 남긴다 */
+.dash-ps .win { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.dash-ps .win-title {
+  padding: 0 0 10px 14px;
+  background: transparent;
+  border-bottom: 1px solid var(--ind-ink);
+  font-size: 16px;
+}
+.dash-ps .win-title::before { left: 0; top: 1px; bottom: 11px; border-radius: 0; }
+/* 자기 머리줄을 따로 그리는 구획(KPI·매출 추정)도 같은 모양으로 — 컴포넌트에 'win-head'만 달아 두고
+   여기서 맞춘다. 인라인 borderBottom·Tailwind 여백을 이겨야 해서 !important를 쓴다(대시보드 안에서만). */
+.dash-ps .oem-panel { background: transparent !important; border: 0; border-radius: 0; box-shadow: none; }
+.dash-ps .win-head {
+  position: relative;
+  padding: 0 0 10px 14px !important;
+  border-bottom: 1px solid var(--ind-ink) !important;
+}
+.dash-ps .win-head::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 1px;
+  bottom: 11px;
+  width: 3px;
+  background: var(--accent);
+}
+.dash-ps .forecast-icon { display: none; }
+.dash-ps .toolbar,
+.dash-ps .statusbar { background: transparent; }
+
+.dash-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ind-rule);
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dash-foot .dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--success);
+  vertical-align: middle;
+}
+
 .win-title .meta {
   font-size: 12px;
   font-weight: 400;

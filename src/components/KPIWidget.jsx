@@ -784,7 +784,7 @@ const KPIWidget = ({ rawSalesData = [], clients = [], activities = [], myAccount
               (실측 386px: 오른쪽 끝 403px — 17px가 밖에 있었다).
               등급은 이 카드에서 가장 먼저 봐야 할 값이라 잘리면 안 된다.
             */}
-            <div className="px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-y-2" style={{ borderBottom: '1px solid var(--border)' }}>
+            <div className="win-head px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-y-2" style={{ borderBottom: '1px solid var(--border)' }}>
                 <div className="flex items-center gap-3">
                     <h2 className="font-extrabold" style={{ fontSize: 15, color: 'var(--ind-ink)' }}>KPI 평가</h2>
                     <span className="text-[10px] font-bold px-2 py-0.5" style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--bg-header)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', fontFamily: 'var(--font-data)' }}>

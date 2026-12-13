@@ -56,7 +56,7 @@ const TopNavbar = () => {
       }}
     >
       {/* Left: Logo & Navigation */}
-      <div className="flex items-center gap-8 flex-1">
+      <div className="flex items-center gap-4 xl:gap-5 2xl:gap-8 flex-1 min-w-0">
         {/*
           **회사 로고를 쓴다.** 예전에는 초록 네모 안에 'X' 한 글자였다 —
           템플릿에서 온 자리이고 우리 표시가 아니다. 매일 여는 화면의 왼쪽 위는
@@ -64,7 +64,7 @@ const TopNavbar = () => {
           `public/brand-logo.png`는 견적서·발주서에 쓰는 것과 같은 파일이다 —
           화면과 문서가 같은 것을 보여야 한 회사가 만든 것처럼 보인다.
         */}
-        <Link to="/" className="flex items-center gap-2.5 group min-h-[44px]" aria-label="아이앤디 CRM 홈">
+        <Link to="/" className="flex items-center gap-2.5 group min-h-[44px] shrink-0" aria-label="아이앤디 CRM 홈">
           {/*
             **IND 마크만 쓴다** (`brand-mark.png`). 원본 로고에는 아래에
             'PACKAGING SOLUTION'이 붙어 있는데, 상단바 높이(22px)로 줄이면
@@ -88,7 +88,7 @@ const TopNavbar = () => {
 
         {/* 메뉴 11개가 1024~1280px에서 빠듯하다 — 고정폭 글꼴로 바꾼 뒤 '대시보/드'처럼 꺾였다.
             글자는 꺾지 않고(nowrap) 간격·검색칸·회사 이름 글자를 그 구간에서만 줄인다. */}
-        <nav className="hidden lg:flex items-center h-[56px] gap-3 xl:gap-6 mr-4">
+        <nav className="hidden lg:flex items-center h-[56px] gap-3 xl:gap-[18px] 2xl:gap-6 mr-4">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path
             return (
