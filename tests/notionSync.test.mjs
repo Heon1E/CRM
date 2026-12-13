@@ -271,6 +271,24 @@ test('봇 직후 — 그 활동만 바로 노션으로', async () => {
     assert.equal(p.properties['거래처'].relation[0].id, nDaedal)
 })
 
+test('관계 이름이 달라도 제목으로 짝을 찾는다 — 같은 방문을 두 번 만들지 않는다', async () => {
+    // 노션 관계는 '현대드럼산업'인데 제목은 '대달산업', CRM 기록은 대달 쪽에 있다
+    world.activities.push({ id: 'a10', client_id: 'cA', client_name: '대달인터내셔널(주)', activity_date: '2026-12-11', type: '미팅',
+        description: 'CRM 쪽 기록', updated_at: tick(), deleted_at: null })
+    const pid = addPage('ADB', logProps('대달산업', '2026-12-11', '방문', nHyundai), [para('노션 쪽 기록')])
+    const before = world.activities.length
+    const r = await runSync({ apply: true })
+    assert.equal(act('a10').notion_page_id, pid)
+    assert.equal(world.activities.length, before)
+    assert.equal(r.createdInCrm, 0)
+    // 그 뒤 노션에서 고쳐도 거래처를 관계 쪽(현대드럼)으로 옮기지 않는다
+    world.pages.get(pid).children.push(normBlock(para('추가')))
+    world.pages.get(pid).last_edited_time = tick()
+    await runSync({ apply: true })
+    assert.equal(act('a10').client_id, 'cA')
+    assert.match(act('a10').description, /추가/)
+})
+
 test('노션 쪽이 한꺼번에 많이 사라지면 CRM에서 지우지 않는다', async () => {
     const live = world.activities.filter((a) => a.notion_page_id && !a.deleted_at)
     // 연결 권한이 빠진 것처럼 — 목록이 텅 빈다. 실제 한도(10건)를 넘기려고 짝을 늘린다.

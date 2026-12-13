@@ -249,6 +249,23 @@ export async function runSync({ apply = false, initial = false, budgetMs = 45000
             if (!name || isInternalNote(name)) return 'skip'
             return findCrm(firstOfMany(name) || name) || null
         }
+        /**
+         * 짝 찾기·거래처 유지에 쓸 CRM 거래처 후보 — 관계 이름 다음에 **제목**도 본다.
+         * 노션 관계는 '제이비산업'인데 CRM 기록은 '한이물산'에, 관계는 '오뚜기'인데 기록은
+         * '오뚜기라면'에 붙어 있었다. 제목('한이물산 (제이비)', '오뚜기라면')으로는 맞는다.
+         * 관계만 보면 같은 방문이 양쪽에 하나씩 더 생긴다(실측 5건).
+         */
+        const crmCandidatesOfPage = (page) => {
+            const out = []
+            const first = crmClientOfPage(page)
+            if (first && first !== 'skip') out.push(first)
+            const t = titleOf(page)
+            if (t && !isInternalNote(t)) {
+                const c = findCrm(firstOfMany(t) || t)
+                if (c && !out.some((x) => x.id === c.id)) out.push(c)
+            }
+            return out
+        }
 
         // ---- 1. 짝 짓기 (내용은 건드리지 않는다) ----
         const linkedPageIds = new Set(acts.filter((a) => a.notion_page_id).map((a) => a.notion_page_id))
@@ -265,7 +282,7 @@ export async function runSync({ apply = false, initial = false, budgetMs = 45000
         for (const p of freePages) {
             const c = crmClientOfPage(p)
             const date = (p.properties?.['날짜']?.date?.start || '').slice(0, 10)
-            const list = c && c !== 'skip' && crmByKey.get(`${c.id}|${date}`)
+            const list = crmCandidatesOfPage(p).map((x) => crmByKey.get(`${x.id}|${date}`)).find((l) => l?.length)
             if (list?.length) pairs.push({ act: list.shift(), page: p })
             else unpairedPages.push({ page: p, client: c })
         }
@@ -343,9 +360,11 @@ export async function runSync({ apply = false, initial = false, budgetMs = 45000
             let nForm = null
             let nh = null
             if (candidate) {
-                const c = crmClientOfPage(page)
+                // 지금 거래처가 후보 안에 있으면 그대로 둔다 — 제목으로 짝지은 것을 관계 쪽으로 옮기지 않게
+                const cands = crmCandidatesOfPage(page)
+                const keep = cands.some((x) => x.id === a.client_id)
                 const body = await readBody(page.id)
-                nForm = { ...pageToActivity(page, body), client_id: (c && c !== 'skip') ? c.id : a.client_id }
+                nForm = { ...pageToActivity(page, body), client_id: keep ? a.client_id : (cands[0]?.id || a.client_id) }
                 nh = activityHash(nForm)
                 notionChanged = a.notion_hash == null || nh !== a.notion_hash
                 if (a.notion_hash === DELETED) notionChanged = true // 노션 휴지통에서 되살렸다
