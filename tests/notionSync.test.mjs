@@ -289,6 +289,15 @@ test('관계 이름이 달라도 제목으로 짝을 찾는다 — 같은 방문
     assert.match(act('a10').description, /추가/)
 })
 
+test('노션에만 있는 일지는 관계보다 제목의 거래처로 들어간다 — 관계사·계열사를 섞지 않는다', async () => {
+    // 노션 거래처 목록에 없는 회사라 가까운 곳(현대드럼)을 관계로 골랐고, 제목에 진짜 이름을 적었다
+    const pid = addPage('ADB', logProps('대달산업', '2026-12-12', '방문', nHyundai), [para('제목 쪽 회사 방문')])
+    await runSync({ apply: true })
+    const made = world.activities.find((a) => a.notion_page_id === pid)
+    assert.ok(made)
+    assert.equal(made.client_id, 'cA')
+})
+
 test('노션 쪽이 한꺼번에 많이 사라지면 CRM에서 지우지 않는다', async () => {
     const live = world.activities.filter((a) => a.notion_page_id && !a.deleted_at)
     // 연결 권한이 빠진 것처럼 — 목록이 텅 빈다. 실제 한도(10건)를 넘기려고 짝을 늘린다.

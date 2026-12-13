@@ -250,20 +250,22 @@ export async function runSync({ apply = false, initial = false, budgetMs = 20000
             return findCrm(firstOfMany(name) || name) || null
         }
         /**
-         * 짝 찾기·거래처 유지에 쓸 CRM 거래처 후보 — 관계 이름 다음에 **제목**도 본다.
-         * 노션 관계는 '제이비산업'인데 CRM 기록은 '한이물산'에, 관계는 '오뚜기'인데 기록은
-         * '오뚜기라면'에 붙어 있었다. 제목('한이물산 (제이비)', '오뚜기라면')으로는 맞는다.
-         * 관계만 보면 같은 방문이 양쪽에 하나씩 더 생긴다(실측 5건).
+         * CRM 거래처 후보 — **제목이 먼저, 관계가 다음.**
+         * 노션 거래처 목록에 그 회사가 없으면 가까운 회사를 관계로 고르고 제목에 진짜 이름을 적는다.
+         * 실제로 제목 '오뚜기라면'·'수산고분자'·'한이물산 (제이비)'가 관계 '오뚜기'·'수산머티리얼즈'·
+         * '제이비산업'에 붙어 있었는데, 셋 다 **법인이 다른 회사**다(사용자 확인 2026-12-13).
+         * 관계만 보면 남의 회사 기록이 된다. 제목이 거래처로 안 읽히면 관계를 쓴다.
          */
         const crmCandidatesOfPage = (page) => {
+            if (crmClientOfPage(page) === 'skip') return []
             const out = []
-            const first = crmClientOfPage(page)
-            if (first && first !== 'skip') out.push(first)
             const t = titleOf(page)
-            if (t && !isInternalNote(t)) {
-                const c = findCrm(firstOfMany(t) || t)
-                if (c && !out.some((x) => x.id === c.id)) out.push(c)
-            }
+            const byTitle = t && !isInternalNote(t) && findCrm(firstOfMany(t) || t)
+            if (byTitle) out.push(byTitle)
+            const rel = page.properties?.['거래처']?.relation?.[0]?.id
+            const rn = rel && nClientTitle.get(rel)
+            const byRel = rn && !isInternalNote(rn) && findCrm(firstOfMany(rn) || rn)
+            if (byRel && !out.some((x) => x.id === byRel.id)) out.push(byRel)
             return out
         }
 
@@ -280,11 +282,12 @@ export async function runSync({ apply = false, initial = false, budgetMs = 20000
         const pairs = []
         const unpairedPages = []
         for (const p of freePages) {
-            const c = crmClientOfPage(p)
+            const skip = crmClientOfPage(p) === 'skip'
+            const cands = skip ? [] : crmCandidatesOfPage(p)
             const date = (p.properties?.['날짜']?.date?.start || '').slice(0, 10)
-            const list = crmCandidatesOfPage(p).map((x) => crmByKey.get(`${x.id}|${date}`)).find((l) => l?.length)
+            const list = cands.map((x) => crmByKey.get(`${x.id}|${date}`)).find((l) => l?.length)
             if (list?.length) pairs.push({ act: list.shift(), page: p })
-            else unpairedPages.push({ page: p, client: c })
+            else unpairedPages.push({ page: p, client: skip ? 'skip' : (cands[0] || null) })
         }
         const pairedActIds = new Set(pairs.map((x) => x.act.id))
         const unpairedCrm = freeCrm.filter((a) => !pairedActIds.has(a.id))
