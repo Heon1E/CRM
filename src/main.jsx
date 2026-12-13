@@ -14,8 +14,20 @@ window.addEventListener('vite:preloadError', (event) => {
   if (reloadOnceForNewVersion()) event.preventDefault()
 })
 
-// 서비스 워커 등록 (PWA 지원)
-if ('serviceWorker' in navigator) {
+/*
+ * 개발 서버에서는 서비스 워커를 쓰지 않는다 — 이미 깔린 것도 걷어낸다.
+ * 개발 서버가 꺼지면 Vite가 '다시 켜졌나' 하고 주소를 찔러 보는데, 서비스 워커가
+ * 저장본으로 대신 답해 '켜졌다'고 착각하고 새로고침한다. 그 화면도 저장본이라
+ * 같은 일이 몇 초마다 끝없이 되풀이되어 화면이 계속 깜빡였다(2026-12-13 실측).
+ */
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations()
+    .then((regs) => regs.forEach((r) => r.unregister()))
+    .catch(() => {})
+}
+
+// 서비스 워커 등록 (PWA 지원) — 배포본에서만
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/service-worker.js')
