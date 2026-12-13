@@ -301,9 +301,16 @@ a:hover {
     color: var(--ind-ink-mute);
 }
 
-/* 요약 카드의 큰 숫자 — 화면에서 가장 먼저 읽히는 자리 */
+/* 요약 카드 — 숫자 크기를 카드 폭에 맞추려고 카드를 컨테이너로 둔다 */
+.stat-card { container-type: inline-size; }
+
+/* 요약 카드의 큰 숫자 — 화면에서 가장 먼저 읽히는 자리.
+   **카드 폭에 맞춰 줄인다(cqi).** 고정폭 글꼴(Geist Mono)은 숫자가 넓어서 24px로 두면
+   카드가 좁을 때 '4억 8,006 / 만원'처럼 꺾였다(863px 창, 카드 165px). 꺾이지 않게 하고
+   (nowrap) 대신 크기를 내린다 — 넓은 화면은 그대로 24px. */
 .stat-value {
-  font-size: 24px;
+  font-size: clamp(15px, 12.5cqi, 24px);
+  white-space: nowrap;
   font-weight: 800;
   line-height: 1.25;
   margin: 4px 0 2px;
@@ -311,8 +318,7 @@ a:hover {
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
-/* 폰은 두 칸씩이라 24px이면 '6억 7,917 / 만원'처럼 꺾인다 — 한 줄에 들어가게 */
-@media (max-width: 768px) { .stat-value { font-size: 19px; } }
+/* 폰 전용 19px 규칙은 걷었다 — 위의 cqi가 폭에 맞춰 준다 */
 
 .win-title .meta {
   font-size: 12px;

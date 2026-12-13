@@ -221,7 +221,9 @@ const Activities = () => {
                         <Download className="w-3.5 h-3.5" /> 엑셀 내리기
                     </button>
                     <span className="flex-1" />
-                    <div className="relative flex-1 max-w-[420px]">
+                    {/* min-w: 폭이 모자라면 다음 줄로 내려가 그 줄을 채운다. 없으면 flex-1(바탕 0)이라
+                        줄어들기만 해서 폰에서 54px까지 눌렸다(고정폭 글꼴로 단추가 넓어진 뒤). */}
+                    <div className="relative flex-1 min-w-[200px] max-w-[420px]">
                         <input
                             type="text"
                             placeholder="거래처·내용으로 찾기 (Enter)"

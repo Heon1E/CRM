@@ -484,7 +484,8 @@ const Sales = () => {
               value={searchInput}
               onChange={handleSearchChange}
               onKeyDown={handleSearchKeyDown}
-              style={{ width: '160px' }}
+              // 남는 폭을 채운다 — 고정 160px이면 고정폭 글꼴에서 안내문이 잘렸다('전 기…')
+              style={{ flex: '1 1 160px', minWidth: 140, maxWidth: 280 }}
             />
             <button className="tb-btn" onClick={() => setSearchTerm(searchInput)}>
               <Search className="w-3.5 h-3.5" /> 조회 <kbd>Enter</kbd>

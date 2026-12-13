@@ -190,7 +190,7 @@ const ProductImages = () => {
                             <option>캡</option>
                         </select>
                         <input value={newAcc.name} placeholder="이름 (예: 50V3밸브)"
-                            onChange={(e) => setNewAcc({ ...newAcc, name: e.target.value })} style={{ flex: 1, minWidth: 160 }} />
+                            onChange={(e) => setNewAcc({ ...newAcc, name: e.target.value })} style={{ flex: 1, minWidth: 180 }} />
                         <button className="tb-btn primary" onClick={addAccessory}><Plus size={13} /> 추가</button>
                     </div>
 

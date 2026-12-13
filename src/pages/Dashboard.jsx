@@ -229,7 +229,7 @@ const Dashboard = () => {
             borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)'
           }}>
             {summaryCards.map((c) => (
-              <div key={c.label} style={{ background: 'var(--bg-card)', padding: '14px 18px' }}>
+              <div key={c.label} className="stat-card" style={{ background: 'var(--bg-card)', padding: '14px 18px' }}>
                 {/* 인라인 `fontSize`는 전역 모바일 규칙(12px)을 이긴다. 매일 보는
                     카드의 라벨이 폰에서 11px로 남아 있었다 — 클래스로 넘긴다. */}
                 <div className="card-label" style={{ color: 'var(--text-secondary)' }}>{c.label}</div>

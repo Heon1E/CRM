@@ -81,19 +81,21 @@ const TopNavbar = () => {
             alt=""
             style={{ height: 22, width: 'auto', objectFit: 'contain' }}
           />
-          <span className="hidden min-[400px]:inline font-bold text-sm sm:text-lg tracking-tight transition-colors whitespace-nowrap"
+          <span className="hidden min-[400px]:inline lg:hidden xl:inline font-bold text-sm sm:text-lg tracking-tight transition-colors whitespace-nowrap"
             style={{ color: 'var(--text-primary)' }}
           >아이앤디 CRM</span>
         </Link>
 
-        <nav className="hidden lg:flex items-center h-[56px] gap-6">
+        {/* 메뉴 11개가 1024~1280px에서 빠듯하다 — 고정폭 글꼴로 바꾼 뒤 '대시보/드'처럼 꺾였다.
+            글자는 꺾지 않고(nowrap) 간격·검색칸·회사 이름 글자를 그 구간에서만 줄인다. */}
+        <nav className="hidden lg:flex items-center h-[56px] gap-3 xl:gap-6 mr-4">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path
             return (
               <Link
                 key={item.path}
                 to={item.path}
-                className="relative py-4 text-[13px] font-semibold transition-all border-b-2"
+                className="relative py-4 text-[13px] font-semibold transition-all border-b-2 whitespace-nowrap"
                 style={{
                   color: isActive ? 'var(--accent-light)' : 'var(--text-secondary)',
                   borderBottomColor: isActive ? 'var(--accent)' : 'transparent',
@@ -121,7 +123,7 @@ const TopNavbar = () => {
 
         <button
             onClick={() => setSearchOpen(true)}
-            className="w-52 h-8 px-3 pl-9 rounded-lg text-sm outline-none transition-all text-left"
+            className="w-36 xl:w-52 h-8 px-3 pl-9 rounded-lg text-sm outline-none transition-all text-left whitespace-nowrap"
             style={{
               backgroundColor: 'var(--bg-card)',
               border: '1px solid var(--border)',
@@ -129,7 +131,7 @@ const TopNavbar = () => {
             }}
           >
             거래처 찾기
-            <kbd style={{ float: 'right', fontSize: 10, opacity: 0.7 }}>Ctrl K</kbd>
+            <kbd className="hidden xl:inline" style={{ float: 'right', fontSize: 10, opacity: 0.7 }}>Ctrl K</kbd>
           </button>
           <div className="absolute left-3 pointer-events-none" style={{ color: 'var(--text-muted)' }}>
             <Search className="w-4 h-4" />
