@@ -14,6 +14,7 @@ import ProductImages from '../components/ProductImages'
 import UserAdmin from '../components/UserAdmin'
 import CompanyProfilePanel from '../components/CompanyProfilePanel'
 import ContactImport from '../components/ContactImport'
+import NotionSyncPanel from '../components/NotionSyncPanel'
 import TrashAndAudit from '../components/TrashAndAudit'
 import { showSuccess, showError, showConfirm, showWarning } from '../utils/alert'
 
@@ -452,6 +453,11 @@ const Settings = () => {
                   {/* 휴대폰 연락처 가져오기 — 번호는 휴대폰에서만 온다 */}
                   <div style={{ marginTop: 12 }}>
                     <ContactImport />
+                  </div>
+
+                  {/* 노션 영업 일지 연동 — 어디에 적어도 양쪽에 남는다 */}
+                  <div style={{ marginTop: 12 }}>
+                    <NotionSyncPanel />
                   </div>
 
                   {/* 회사 정보 · 문서 안내문구 — 견적서·발주서에 나가는 값 */}

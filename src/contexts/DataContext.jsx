@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from './AuthContext'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { makeClientFinder } from '../utils/clientKeys'
+import { autoSync as notionAutoSync, scheduleSync as scheduleNotionSync, changedCrm as notionChangedCrm } from '../services/notionSyncService'
 import { computeGrowthClients } from '../utils/growthClients'
 import {
   getAllData as getOfflineData,
@@ -1031,6 +1032,12 @@ export const DataProvider = ({ children }) => {
   // 누구로 불렀는지 기억한다. 로그인 화면에서 한 번 부르고 가드를 세워 두면
   // 로그인한 뒤 다시 못 부르는 함정이 있다 (DataProvider가 /login까지 감싼다).
   const fetchedFor = useRef(null)
+  const fetchDataRef = useRef(null)
+  fetchDataRef.current = fetchData
+  /** 활동을 바꾼 뒤 노션으로 보낸다 (몇 초 모았다가 한 번) */
+  const syncNotionSoon = useCallback(() => {
+    scheduleNotionSync((r) => { if (notionChangedCrm(r)) fetchDataRef.current?.() })
+  }, [])
   useEffect(() => {
     if (authLoading) return
     if (openModalCount > 0) return
@@ -1051,7 +1058,10 @@ export const DataProvider = ({ children }) => {
 
     if (fetchedFor.current === user.id) return
     fetchedFor.current = user.id
+    // 다 받은 뒤 노션 영업 일지와 맞춘다. 노션에서 들어온 것이 있을 때만 다시 받는다.
     fetchData()
+      .then(() => notionAutoSync())
+      .then((r) => { if (notionChangedCrm(r)) fetchDataRef.current?.() })
   }, [user?.id, authLoading, openModalCount, fetchData, clients.length, activities.length, sales.length])
 
 
@@ -1813,8 +1823,9 @@ export const DataProvider = ({ children }) => {
       user: activityData.user || '' // UI 표시용으로만 유지
     }
     setActivities(prev => [newActivity, ...prev])
+    syncNotionSoon()
     return newActivity
-  }, [user, clients])
+  }, [user, clients, syncNotionSoon])
 
   // 활동 내역 수정
   /*
@@ -1876,8 +1887,9 @@ export const DataProvider = ({ children }) => {
       user: activityData.user || '' // UI 표시용으로만 유지
     }
     setActivities(prev => prev.map(item => item.id === id ? updatedActivity : item))
+    syncNotionSoon()
     return updatedActivity
-  }, [clients, activities])
+  }, [clients, activities, syncNotionSoon])
 
   // 활동 내역 삭제
   /**
@@ -1906,15 +1918,17 @@ export const DataProvider = ({ children }) => {
     }
 
     setActivities(prev => prev.filter(item => item.id !== id))
-  }, [user])
+    syncNotionSoon() // 노션 페이지도 휴지통으로
+  }, [user, syncNotionSoon])
 
   /** 휴지통에서 활동 되살리기 */
   const restoreActivity = useCallback(async (id) => {
     const { error } = await supabase.from('activities')
       .update({ deleted_at: null, deleted_by: null }).eq('id', id)
     if (error) throw error
+    syncNotionSoon() // 노션 페이지도 되살린다
     return { success: true }
-  }, [])
+  }, [syncNotionSoon])
 
   // 이슈 추가
   const addIssue = useCallback(async (issueData) => {

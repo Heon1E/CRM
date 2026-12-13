@@ -30,6 +30,7 @@ import { nameCandidates, NON_CLIENT_PATTERN, looksLikeMultiCompany } from '../sr
 import { nextBusinessDay } from '../src/utils/businessDay.js'
 import { mergeActivityDescription } from '../src/utils/activityMerge.js'
 import { fetchAllPages } from '../src/utils/restPaging.js'
+import { runSync as runNotionSync, notionConfigured } from './_notionSync.js'
 
 /**
  * 웹훅 비밀 토큰을 봇 토큰에서 만들어 낸다.
@@ -605,6 +606,7 @@ async function saveContact(clientId, rawPerson) {
 
 async function applyActivities(items, clientMap, repName = null) {
     const saved = [], skipped = [], unmatched = [], created = [], assumed = [], merged = []
+    const touched = [] // 넣거나 고친 활동 id — 노션으로 보낸다
     for (const it of items) {
         let c = findClient(clientMap, it.clientName)
         if (!c) {
@@ -643,6 +645,7 @@ async function applyActivities(items, clientMap, repName = null) {
                     ? it.nextDate : (nextBusinessDay(it.date) || dup[0].next_action_date)
             }
             await sb(`activities?id=eq.${dup[0].id}`, { method: 'PATCH', prefer: 'return=minimal', body: patch })
+            touched.push(dup[0].id)
             if (it.person) { try { await saveContact(c.id, it.person) } catch { /* 부수적인 일이 본업을 막지 않는다 */ } }
             merged.push(`${c.company} ${fmtDate(it.date)} ${m.count}회째`)
             continue
@@ -653,8 +656,8 @@ async function applyActivities(items, clientMap, repName = null) {
         const dueDate = said || (it.nextDetail ? nextBusinessDay(it.date) : null)
         if (!said && dueDate) assumed.push(`${c.company} ${fmtDate(dueDate)}`)
 
-        await sb('activities', {
-            method: 'POST', prefer: 'return=minimal',
+        const ins = await sb('activities', {
+            method: 'POST', prefer: 'return=representation',
             body: [{
                 client_id: c.id,
                 client_name: c.company,
@@ -670,6 +673,7 @@ async function applyActivities(items, clientMap, repName = null) {
                 next_action_detail: it.nextDetail || null
             }]
         })
+        if (ins?.[0]?.id) touched.push(ins[0].id)
         /*
          * 다녀온 곳은 내 담당이다 — 담당이 비어 있으면 채운다.
          * 앱(`DataContext.addActivity`)과 같은 규칙이다. 이미 담당이 있으면
@@ -688,6 +692,14 @@ async function applyActivities(items, clientMap, repName = null) {
             catch (e) { console.warn('[telegram] 담당자 저장 실패', e.message) }
         }
         saved.push(c.company)
+    }
+    /*
+     * 노션 영업 일지에도 바로 남긴다 (api/_notionSync.js). 처음 맞추기 전이면 아무것도 안 한다.
+     * 실패해도 활동은 이미 CRM에 들어갔고, 다음 연동(앱을 열 때·아침 브리핑)이 다시 보낸다.
+     */
+    if (touched.length && notionConfigured()) {
+        try { await runNotionSync({ apply: true, onlyCrmIds: touched, rep: repName, budgetMs: 12000 }) }
+        catch (e) { console.warn('[telegram] 노션 연동 실패', e.message) }
     }
     return { saved, skipped, unmatched, created, assumed, merged }
 }

@@ -21,6 +21,7 @@
 
 import { deriveSecret } from './telegram-webhook.js'
 import { fetchAllPages } from '../src/utils/restPaging.js'
+import { runSync as runNotionSync, notionConfigured } from './_notionSync.js'
 
 export const config = { maxDuration: 60 }
 
@@ -288,11 +289,21 @@ export default async function handler(req, res) {
         return res.status(401).json({ ok: false })
     }
 
+    /*
+     * 노션 영업 일지와 먼저 맞춘다 — 앱을 하루 종일 안 열어도 노션에 적은 '다음 할 일'이
+     * 오늘 브리핑에 들어가게. 처음 맞추기 전이면 아무것도 안 하고, 실패해도 브리핑은 나간다.
+     */
+    let notion = null
+    if (notionConfigured()) {
+        try { notion = await runNotionSync({ apply: true, budgetMs: 30000 }) }
+        catch (e) { console.warn('[daily-digest] 노션 연동 실패', e.message) }
+    }
+
     try {
         const { text, chats, counts } = await buildDigest()
         if (!chats.length) return res.status(200).json({ ok: true, sent: 0, note: '등록된 대화 없음' })
         for (const c of chats) await tgSend(c, text)
-        console.log('[daily-digest] 보냄', { cron, sent: chats.length, counts })
+        console.log('[daily-digest] 보냄', { cron, sent: chats.length, counts, notion: notion && { error: notion.error, more: notion.more, createdInCrm: notion.createdInCrm, createdInNotion: notion.createdInNotion, updatedCrm: notion.updatedCrm, updatedNotion: notion.updatedNotion } })
         return res.status(200).json({ ok: true, sent: chats.length, counts })
     } catch (e) {
         console.error('[daily-digest] 실패', e)
