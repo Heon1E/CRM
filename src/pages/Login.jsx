@@ -99,7 +99,8 @@ const Login = () => {
         {/* 로그인 화면에서 실제로 필요한 것은 도움을 요청할 곳이다.
             예전에는 아무 일도 하지 않는 'Help' 단추였다. */}
         <a href="tel:031-334-9625"
-           className="text-white/55 hover:text-white transition-colors flex items-center gap-1.5 text-sm min-h-[44px] px-2">
+           className="text-white/55 hover:text-white transition-colors flex items-center justify-center gap-1.5 text-sm min-h-[44px] min-w-[44px] px-2"
+           aria-label="전화 문의 031-334-9625">
           <HelpCircle className="w-4 h-4" />
           <span className="hidden sm:inline">문의 031-334-9625</span>
         </a>
