@@ -169,11 +169,11 @@ const ACT_COLS = 'id,client_id,client_name,activity_date,activity_time,type,desc
  * @param {object} opt
  * @param {boolean} [opt.apply=false]   false면 미리보기 — 아무것도 바꾸지 않고 할 일만 센다
  * @param {boolean} [opt.initial=false] 처음 맞추기를 승인한 호출인가 (설정 화면에서만)
- * @param {number}  [opt.budgetMs=45000] 이만큼 지나면 멈추고 `more: true`로 돌려준다 (함수 시간 한도 60초)
+ * @param {number}  [opt.budgetMs=20000] 이만큼 지나면 멈추고 `more: true`로 돌려준다 (함수 시간 한도 60초 — 넉넉히 남긴다)
  * @param {string}  [opt.rep]           노션에서 들어온 활동의 '다녀온 사람'·새 거래처 담당
  * @param {string[]} [opt.onlyCrmIds]   이 활동들만 노션으로 내보낸다 (봇 직후). 노션 쪽은 보지 않는다
  */
-export async function runSync({ apply = false, initial = false, budgetMs = 45000, rep = null, onlyCrmIds = null } = {}) {
+export async function runSync({ apply = false, initial = false, budgetMs = 20000, rep = null, onlyCrmIds = null } = {}) {
     const started = Date.now()
     const outOfTime = () => Date.now() - started > budgetMs
     const result = {
@@ -308,8 +308,10 @@ export async function runSync({ apply = false, initial = false, budgetMs = 45000
 
         result.linked = pairs.length
         if (apply) {
-            for (const { act, page } of pairs) {
-                await sb(`activities?id=eq.${act.id}`, {
+            // 한 건씩 차례로 쓰면 226건에 30초가 넘어 함수가 잘렸다(504) — 10건씩 한꺼번에.
+            for (let i = 0; i < pairs.length; i += 10) {
+                if (outOfTime()) { result.more = true; return finish() } // 남은 짝은 다음 호출이 잇는다
+                await Promise.all(pairs.slice(i, i + 10).map(({ act, page }) => sb(`activities?id=eq.${act.id}`, {
                     method: 'PATCH', prefer: 'return=minimal',
                     body: {
                         notion_page_id: page.id,
@@ -317,7 +319,7 @@ export async function runSync({ apply = false, initial = false, budgetMs = 45000
                         notion_hash: null, // 노션 쪽 내용은 받아 보지 않았다 — 이후 고친 것만 본다
                         notion_edited_at: page.last_edited_time,
                     },
-                })
+                })))
             }
         }
 

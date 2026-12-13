@@ -66,7 +66,7 @@ const NotionSyncPanel = () => {
         finally { setBusy('') }
     }
 
-    /** 처음 맞추기·지금 맞추기 둘 다. 한 번에 45초까지라 남으면 이어서 부른다. */
+    /** 처음 맞추기·지금 맞추기 둘 다. 한 번에 20초까지라(함수 시간 한도) 남으면 이어서 부른다. */
     const runApply = async ({ initial = false } = {}) => {
         if (initial) {
             const ok = await showConfirm(
@@ -77,7 +77,7 @@ const NotionSyncPanel = () => {
         setBusy('apply')
         const total = {}
         try {
-            for (let round = 0; round < 8; round++) {
+            for (let round = 0; round < 40; round++) {
                 const r = await callNotionSync('apply', { initial })
                 if (r.error) { await showError(ERROR_TEXT[r.error] || r.message || r.error); break }
                 for (const k of ['linked', 'createdInCrm', 'createdInNotion', 'updatedCrm', 'updatedNotion', 'trashedCrm', 'trashedNotion']) {

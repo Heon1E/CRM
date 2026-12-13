@@ -70,7 +70,7 @@ export default async function handler(req, res) {
 
     try {
         const rep = await repOf(auth.user.id)
-        const result = await runSync({ apply: mode === 'apply', initial, rep, budgetMs: 45000 })
+        const result = await runSync({ apply: mode === 'apply', initial, rep, budgetMs: 20000 })
         return res.status(200).json(result)
     } catch (e) {
         console.error('[notion-sync]', e)
