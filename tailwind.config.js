@@ -7,10 +7,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        // 회사 e카탈로그와 같은 서체 (DESIGN.md). public/fonts/에 직접 담아 쓴다.
-        sans: ['NanumSquareNeo', '"Segoe UI"', '"Malgun Gothic"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        // 숫자 — 브랜드 서체 + 자릿수 고정(tabular-nums). index.css의 --font-data와 같다.
-        data: ['Montserrat', 'NanumSquareNeo', '"Malgun Gothic"', 'sans-serif'],
+        // 화면 글꼴 — index.css의 --font-ui와 같다(src/fonts-ui.css). 문서는 brand(카탈로그 서체).
+        sans: ['"Geist Mono"', '"Pretendard Variable"', '"Malgun Gothic"', 'ui-monospace', 'monospace'],
+        // 숫자 — 화면 글꼴과 같다(고정폭이라 자릿수가 저절로 맞는다). index.css의 --font-data.
+        data: ['"Geist Mono"', '"Pretendard Variable"', '"Malgun Gothic"', 'ui-monospace', 'monospace'],
         brand: ['Montserrat', 'NanumSquareNeo', 'sans-serif'],
       },
       colors: {

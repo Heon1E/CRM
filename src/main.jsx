@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import './fonts-ui.css'
 import './index.css'
 import { reloadOnceForNewVersion } from './utils/staleChunk'
 
