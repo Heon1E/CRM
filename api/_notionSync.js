@@ -180,6 +180,8 @@ export async function runSync({ apply = false, initial = false, budgetMs = 45000
         mode: apply ? 'apply' : 'preview',
         linked: 0, createdInNotion: 0, createdInCrm: 0, updatedNotion: 0, updatedCrm: 0,
         trashedNotion: 0, trashedCrm: 0, newClients: [], skipped: [], warnings: [], errors: [],
+        // 미리보기에서만 채운다 — 무엇을 새로 만들지 사람이 눈으로 보고 승인하게
+        plan: apply ? undefined : { toNotion: [], toCrm: [] },
         more: false,
     }
     if (!notionConfigured()) return { ...result, error: 'NO_TOKEN' }
@@ -390,6 +392,7 @@ export async function runSync({ apply = false, initial = false, budgetMs = 45000
         for (const a of unpairedCrm) {
             if (outOfTime()) { result.more = true; break }
             result.createdInNotion++
+            result.plan?.toNotion.push(`${String(a.activity_date).slice(0, 10)} ${clientById.get(a.client_id)?.company || a.client_name || '?'} (${a.type})`)
             if (apply) await createNotionPage(a)
         }
 
@@ -401,6 +404,7 @@ export async function runSync({ apply = false, initial = false, budgetMs = 45000
                 continue
             }
             let c = client
+            result.plan?.toCrm.push(`${(page.properties?.['날짜']?.date?.start || '').slice(0, 10)} ${nameOfPage(page)}${c ? ` → ${c.company}` : ' (새 거래처)'}`)
             if (!c) {
                 const name = firstOfMany(nameOfPage(page)) || nameOfPage(page)
                 if (!result.newClients.includes(name)) result.newClients.push(name)
