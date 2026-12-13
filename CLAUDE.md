@@ -1385,6 +1385,8 @@ npm run build && grep -c "AIza" dist/assets/*.js   # 0이어야 한다
 > **공개 저장소 이력에 구글 API 키 하나가 박혀 있다** — `AIzaSyDXVuNub5…`
 > (`SalesCalendar.jsx`에 하드코딩돼 있던 것). 이 저장소는 공개돼 있으므로
 > **그 키는 폐기해야 한다.** 지금 `.env`에 든 키는 이력에 없다(확인함).
+> **2026-12-13 확인: 이미 죽었다** — Gemini는 `API key not valid`, 지도는
+> `The provided API key is expired`. 구글 클라우드 프로젝트 셋 어디에도 없다.
 > 카카오로 옮긴 뒤로 구글 지도 키는 어디에서도 쓰지 않으므로 **둘 다 지워도 된다.**
 > 찾는 법: `git log --all -S"AIzaSy"`
 >
@@ -2325,9 +2327,9 @@ INSERT/UPDATE까지 남기면 이력이 매출보다 커지고 업로드가 느�
 | 가입 | `disable_signup: true` · 계정은 admin 2개뿐 | — |
 | **Gemini 서버 함수 6개** | **누구나 호출 가능** — 우리 키로 요금이 나간다 | `api/_auth.js` 문지기. 쓰지 않던 `chat-agent.js`는 삭제 |
 | 승인 안 된 계정의 화면 | 로그인하면 화면 안으로 들어왔다(자료만 비어 보임) | '승인 대기' 화면만 보인다 (`App.jsx` `PendingApproval`) |
-| 사진 저장소 | 로그인 없이 파일 목록이 보였다 | `execution/sql/security_hardening_2026_12.sql` (사람이 실행) |
+| 사진 저장소 | 로그인 없이 파일 목록이 보였다 | `execution/sql/security_hardening_2026_12.sql` — **12-13 실행함**. 목록 `[]`·올리기 403, 사진 주소는 그대로 200 |
 | 보안 머리글 | 없었다 (다른 사이트가 틀 안에 띄울 수 있었다) | `vercel.json` `headers` |
-| **다른 프로그램의 표 12개** | **로그인 없이 읽힌다** — `forecast_users`의 **관리자 비밀번호가 평문** | 아래 |
+| **다른 프로그램의 표 12개** | **로그인 없이 읽고 쓸 수 있었다** — `forecast_users`의 **관리자 비밀번호가 평문** | `security_forecast_tables.sql` — **12-13 실행함**. 12개 전부 42501 |
 
 ### 서버 함수는 '로그인 + 승인'을 확인한 뒤에만 일한다
 
@@ -2354,12 +2356,19 @@ viewer·sales·admin인지 본다. **역할은 그 사람의 토큰으로 읽는
 같아야 한다** — 화면(`isApproved`) · 서버(`APPROVED_ROLES`) · DB(`can_read()`).
 자료를 막는 본체는 여전히 DB(RLS)다. 화면은 안내다.
 
-### 다른 프로그램의 표 — 이 저장소에 코드가 없다
+### 다른 프로그램의 표 — 판매량 예측 프로그램 것, 잠갔다 (2026-12-13)
 
 `forecast_users`·`contract_prices`·`production_orders`·`inventory_counts`·`weekly_shipment_*`·
 `v_*` 등 12개는 CRM 코드 어디에서도 쓰지 않는다(CRM의 `contract_prices`는 거래처 안의 칸이다).
-같은 Supabase를 쓰는 생산·출하 계획 프로그램 것으로 보이고 그 코드는 이 PC에 없다.
-**잠그면 그 프로그램이 멈출 수 있어** 이 저장소에서 혼자 잠그지 않는다.
+정책이 전부 `using (true)`·대상 `public`이라 로그인 없이 읽고 **쓸 수도** 있었다.
+
+잠그기 전에 쓰는 곳이 있는지 봤다 — 마지막 쓰기 2026-08-05, `forecast_users.last_login` 비어 있음
+(그 표로 로그인한 적이 없다). Vercel의 `company-homepage-v2`(제목 '판매량 예측 시스템', 2026-02 배포)는
+이 표들이 아니라 CRM의 `sales`·`clients`를 anon으로 읽는데, 그건 2026-08부터 RLS로 막혀 빈 화면이다.
+트리거 3개는 이 표들 안에만 걸려 있어 CRM 쓰기에는 영향이 없다.
+
+지금은 승인된 CRM 사용자만 읽고 admin만 고친다. **자료는 하나도 지우지 않았다.** 그 프로그램을 다시
+써야 하면 `security_forecast_tables.sql` 맨 아래 '되돌리기'가 있다 — 다만 평문 비밀번호부터 고칠 것.
 
 ## 로그인 · 역할 · 접근제어
 
